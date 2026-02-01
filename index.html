@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>8대 요소 프롬프트 생성기 (한/영)</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#111827; --muted:#9ca3af; --text:#e5e7eb;
+      --accent:#22c55e; --accent2:#60a5fa; --danger:#ef4444; --line:#1f2937;
+      --chip:#0f172a;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+      background:linear-gradient(180deg,#070a0f, #0b0f14 35%, #070a0f);
+      color:var(--text);
+    }
+    header{
+      padding:18px 16px; border-bottom:1px solid var(--line);
+      position:sticky; top:0; background:rgba(11,15,20,.9); backdrop-filter: blur(8px); z-index: 10;
+    }
+    .wrap{max-width:1100px; margin:0 auto;}
+    h1{margin:0; font-size:18px; letter-spacing:.2px}
+    .sub{margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.35}
+    .toolbar{
+      margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .btn{
+      border:1px solid var(--line); background:var(--card); color:var(--text);
+      padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:600; font-size:13px;
+      transition:transform .04s ease, border-color .15s ease;
+    }
+    .btn:hover{border-color:#334155}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{border-color:rgba(34,197,94,.35); box-shadow:0 0 0 2px rgba(34,197,94,.12) inset}
+    .btn.primary:hover{border-color:rgba(34,197,94,.6)}
+    .btn.copy{border-color:rgba(96,165,250,.35); box-shadow:0 0 0 2px rgba(96,165,250,.12) inset}
+    .btn.danger{border-color:rgba(239,68,68,.35); box-shadow:0 0 0 2px rgba(239,68,68,.12) inset}
+    .toggle{
+      display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:12px;
+      border:1px solid var(--line); background:var(--card);
+      font-size:13px; color:var(--muted); user-select:none;
+    }
+    .toggle input{transform:scale(1.1)}
+    main{padding:18px 16px 40px}
+    .grid{
+      display:grid; gap:14px;
+      grid-template-columns: repeat(12, 1fr);
+    }
+    .card{
+      grid-column: span 12;
+      background:rgba(17,24,39,.72);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .card h2{margin:0 0 8px; font-size:14px}
+    .hint{margin:0 0 10px; color:var(--muted); font-size:12.5px; line-height:1.35}
+    .row{
+      display:grid; grid-template-columns: 1.2fr 1fr;
+      gap:12px;
+      align-items:start;
+    }
+    @media (max-width: 820px){
+      .row{grid-template-columns:1fr}
+    }
+    label{
+      display:block; font-size:12px; color:var(--muted); margin:0 0 6px;
+    }
+    select, textarea, input[type="text"]{
+      width:100%;
+      padding:11px 12px;
+      border-radius:14px;
+      border:1px solid #233044;
+      background:#0b1220;
+      color:var(--text);
+      outline:none;
+      font-size:14px;
+    }
+    select:focus, textarea:focus, input[type="text"]:focus{
+      border-color:rgba(96,165,250,.55);
+      box-shadow:0 0 0 3px rgba(96,165,250,.12);
+    }
+    textarea{min-height:92px; resize:vertical; line-height:1.35}
+    .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+    .chip{
+      background:var(--chip);
+      border:1px solid #1e293b;
+      color:var(--muted);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:12px;
+      display:flex; gap:8px; align-items:center;
+    }
+    .chip b{color:var(--text); font-weight:700}
+    .out{
+      display:grid; gap:12px;
+      grid-template-columns: 1fr;
+    }
+    .out textarea{
+      background:#060a12;
+      border-color:#223047;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size:13px;
+      min-height:110px;
+    }
+    .status{
+      margin-top:8px; font-size:12.5px; color:var(--muted);
+    }
+    .status.ok{color:#86efac}
+    .status.bad{color:#fca5a5}
+    .note{
+      margin-top:10px; color:var(--muted); font-size:12.5px; line-height:1.45;
+      border-top:1px dashed #223047; padding-top:10px;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 10px; border-radius:999px;
+      border:1px solid #223047; background:#0b1220;
+      color:var(--muted); font-size:12px;
+    }
+    .k{color:#c7d2fe}
+    .e{color:#bbf7d0}
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="wrap">
+    <h1>8대 요소 이미지 프롬프트 생성기 <span class="badge">선택 → 자동 결합 → 복사</span></h1>
+    <p class="sub">
+      수업용 핵심 흐름: <b>표현방식 → 메인주제 → 부연설명 → 주변환경 → 조명 → 색감 → 관점 → 스타일</b><br/>
+      결과는 기본적으로 <span class="e">영어 프롬프트</span>로 결합되며, <span class="k">한국어</span>는 이해를 돕는 설명이다
+    </p>
+    <div class="toolbar">
+      <button class="btn primary" id="btnRandom">랜덤 조합</button>
+      <button class="btn danger" id="btnReset">초기화</button>
+      <button class="btn copy" id="btnCopy">영어 프롬프트 복사</button>
+      <span class="toggle">
+        <input type="checkbox" id="toggleKo" checked />
+        <label for="toggleKo" style="margin:0; cursor:pointer;">한국어 설명 표시</label>
+      </span>
+      <span class="toggle">
+        <input type="checkbox" id="toggleCustom" />
+        <label for="toggleCustom" style="margin:0; cursor:pointer;">직접 입력(선택 + 보강)</label>
+      </span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+      <!-- Inputs -->
+      <section class="card" style="grid-column: span 12;">
+        <h2>①~⑧ 요소 선택</h2>
+        <p class="hint">각 항목에서 하나씩 고르면 된다. “직접 입력”은 선택 후 디테일을 살짝 더할 때만 쓰는 옵션이다</p>
+
+        <div class="row">
+          <div>
+            <label>1) Expression / Medium (표현방식)</label>
+            <select id="sel1"></select>
+          </div>
+          <div>
+            <label>2) Main Subject (메인 주제)</label>
+            <select id="sel2"></select>
+          </div>
+
+          <div>
+            <label>3) Description / Action / Mood (부연 설명)</label>
+            <select id="sel3"></select>
+          </div>
+          <div>
+            <label>4) Environment / Background (주변 환경)</label>
+            <select id="sel4"></select>
+          </div>
+
+          <div>
+            <label>5) Lighting (조명)</label>
+            <select id="sel5"></select>
+          </div>
+          <div>
+            <label>6) Color Palette (색감)</label>
+            <select id="sel6"></select>
+          </div>
+
+          <div>
+            <label>7) Camera / View (관점)</label>
+            <select id="sel7"></select>
+          </div>
+          <div>
+            <label>8) Style (스타일)</label>
+            <select id="sel8"></select>
+          </div>
+        </div>
+
+        <div id="customArea" style="display:none; margin-top:12px;">
+          <label>선택한 프롬프트에 추가로 붙일 “보강 문장”(영어)</label>
+          <input id="customText" type="text" placeholder="예: highly detailed, sharp focus, clean composition, no text, no watermark" />
+          <p class="note">
+            실습 팁: 보강 문장은 1줄만. 너무 길면 결과가 흔들릴 수 있다<br/>
+            추천(수업용): <b>no text, no watermark</b> 같은 실패 방지 문장을 마지막에 붙이는 방식이 안정적이다
+          </p>
+        </div>
+
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <!-- Output -->
+      <section class="card" style="grid-column: span 12;">
+        <h2>최종 프롬프트 조합 공간 (복사용)</h2>
+        <p class="hint">아래 영어 프롬프트를 그대로 복사해 이미지 생성 도구에 붙이면 된다</p>
+        <div class="out">
+          <textarea id="outEn" readonly></textarea>
+          <textarea id="outKo" readonly style="display:none;"></textarea>
+        </div>
+        <div id="status" class="status">준비됨</div>
+        <p class="note">
+          강의용 멘트: “프롬프트는 글쓰기 아니라 <b>8개 질문에 답하는 조합</b>이다. 각 칸 하나씩만 골라보자”<br/>
+          권장: 먼저 기본 조합으로 성공 경험 → 그다음 ‘보강 문장’으로 디테일을 단계적으로 올리는 흐름이 좋다
+        </p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ====== Data (EN/KR pairs) ======
+  // 값은 {en, ko} 형태. select에는 en을 넣고, ko는 설명용으로 함께 보여준다.
+
+  const E1 = [
+    {en:"Illustration of", ko:"일러스트로 그린"},
+    {en:"Digital artwork of", ko:"디지털 아트 스타일"},
+    {en:"Oil painting of", ko:"유화 느낌"},
+    {en:"Watercolor painting of", ko:"수채화 느낌"},
+    {en:"Pencil sketch of", ko:"연필 스케치"},
+    {en:"Ink drawing of", ko:"잉크 드로잉"},
+    {en:"Charcoal drawing of", ko:"목탄화"},
+    {en:"Pastel drawing of", ko:"파스텔화"},
+    {en:"Acrylic painting of", ko:"아크릴화"},
+    {en:"Mixed media artwork of", ko:"혼합 재료"},
+    {en:"3D render of", ko:"3D 렌더링"},
+    {en:"Low poly art of", ko:"로우폴리 스타일"},
+    {en:"Vector illustration of", ko:"벡터 일러스트"},
+    {en:"Pixel art of", ko:"픽셀 아트"},
+    {en:"Concept art of", ko:"콘셉트 아트"},
+    {en:"Matte painting of", ko:"매트 페인팅"},
+    {en:"Graffiti art of", ko:"그래피티 아트"},
+    {en:"Calligraphy artwork of", ko:"캘리그래피"},
+    {en:"Line art of", ko:"선화"},
+    {en:"Paper cut style of", ko:"종이 오려낸 느낌"},
+    {en:"Clay art of", ko:"클레이 아트"},
+    {en:"Ceramic art of", ko:"도예 스타일"},
+    {en:"Mosaic art of", ko:"모자이크"},
+    {en:"Stained glass art of", ko:"스테인드글라스"},
+    {en:"Collage art of", ko:"콜라주"},
+    {en:"Woodcut print of", ko:"목판화"},
+    {en:"Etching art of", ko:"에칭"},
+    {en:"Lithograph of", ko:"석판화"},
+    {en:"Screen print of", ko:"실크스크린"},
+    {en:"Neon sign art of", ko:"네온사인"},
+    {en:"Chalk art of", ko:"분필 아트"},
+    {en:"Origami style of", ko:"종이접기 스타일"},
+    {en:"Low ink illustration of", ko:"최소 잉크 스타일"},
+    {en:"Children’s book illustration of", ko:"동화책 스타일"},
+    {en:"Editorial illustration of", ko:"잡지 삽화"},
+    {en:"Scientific illustration of", ko:"과학 삽화"},
+    {en:"Architectural drawing of", ko:"건축 드로잉"},
+    {en:"Fashion illustration of", ko:"패션 일러스트"},
+    {en:"Botanical illustration of", ko:"식물 삽화"},
+    {en:"Medical illustration of", ko:"의학 삽화"},
+    {en:"Isometric illustration of", ko:"아이소메트릭"},
+    {en:"Blueprint style drawing of", ko:"설계도 스타일"},
+    {en:"Fantasy illustration of", ko:"판타지 일러스트"},
+    {en:"Minimalist illustration of", ko:"미니멀 스타일"},
+    {en:"Surreal artwork of", ko:"초현실 아트"}
+  ];
+
+  const E2 = [
+    {en:"A cute cat", ko:"귀여운 고양이"},
+    {en:"A joyful dog", ko:"즐거운 강아지"},
+    {en:"A cheerful girl", ko:"명랑한 소녀"},
+    {en:"An elderly teacher", ko:"어르신 강사"},
+    {en:"A baker at work", ko:"제빵사"},
+    {en:"A barista making coffee", ko:"바리스타"},
+    {en:"A futuristic city", ko:"미래 도시"},
+    {en:"A traditional Korean house", ko:"한옥"},
+    {en:"A tranquil landscape", ko:"평온한 풍경"},
+    {en:"A blooming flower", ko:"피어나는 꽃"},
+    {en:"A cup of latte art", ko:"라떼 아트"},
+    {en:"A loaf of artisan bread", ko:"장인 빵"},
+    {en:"A cozy café interior", ko:"아늑한 카페"},
+    {en:"A mountain village", ko:"산골 마을"},
+    {en:"A seaside town", ko:"해변 마을"},
+    {en:"A night market", ko:"야시장"},
+    {en:"A fantasy dragon", ko:"판타지 드래곤"},
+    {en:"A storybook character", ko:"동화 캐릭터"},
+    {en:"A smiling child", ko:"웃는 아이"},
+    {en:"A wise old woman", ko:"지혜로운 할머니"},
+    {en:"A smart AI robot", ko:"AI 로봇"},
+    {en:"A humanoid assistant", ko:"보조 로봇"},
+    {en:"A traditional tea set", ko:"다기 세트"},
+    {en:"A street food vendor", ko:"노점상"},
+    {en:"A classroom scene", ko:"교실 장면"},
+    {en:"A university campus", ko:"대학교 캠퍼스"},
+    {en:"A chef plating food", ko:"셰프 플레이팅"},
+    {en:"A farmer harvesting crops", ko:"수확하는 농부"},
+    {en:"A gardener with flowers", ko:"정원사"},
+    {en:"A traveler with backpack", ko:"여행자"},
+    {en:"A fisherman at dawn", ko:"새벽 어부"},
+    {en:"A mother and child", ko:"엄마와 아이"},
+    {en:"A group of seniors learning AI", ko:"AI 배우는 시니어"},
+    {en:"A notebook and pen", ko:"노트와 펜"},
+    {en:"A laptop on desk", ko:"책상 위 노트북"},
+    {en:"A library interior", ko:"도서관"},
+    {en:"A handmade pottery bowl", ko:"도자기 그릇"},
+    {en:"A wooden table setting", ko:"원목 테이블"},
+    {en:"A cup of herbal tea", ko:"허브티"},
+    {en:"A bakery storefront", ko:"베이커리 매장"},
+    {en:"A calm lake", ko:"고요한 호수"},
+    {en:"A sunset sky", ko:"노을 하늘"},
+    {en:"A night sky full of stars", ko:"별이 가득한 밤하늘"},
+    {en:"A small village road", ko:"시골길"},
+    {en:"A warm kitchen", ko:"따뜻한 주방"},
+    {en:"A digital classroom", ko:"디지털 교실"},
+    {en:"A creative workshop", ko:"창작 공방"},
+    {en:"A cozy reading corner", ko:"독서 공간"}
+  ];
+
+  const E3 = [
+    {en:"Sitting calmly", ko:"차분히 앉아 있는"},
+    {en:"Smiling gently", ko:"부드럽게 미소 짓는"},
+    {en:"Bathed in moonlight", ko:"달빛에 젖은"},
+    {en:"During a vibrant sunset", ko:"활기찬 석양 속"},
+    {en:"Surrounded by warmth", ko:"따뜻함에 둘러싸인"},
+    {en:"Filled with curiosity", ko:"호기심 가득한"},
+    {en:"Peaceful and quiet", ko:"평온하고 고요한"},
+    {en:"Full of joy", ko:"기쁨이 넘치는"},
+    {en:"Soft and cozy mood", ko:"부드럽고 아늑한 분위기"},
+    {en:"Calm and focused", ko:"차분하고 집중된"},
+    {en:"Dreamlike atmosphere", ko:"꿈같은 분위기"},
+    {en:"Nostalgic feeling", ko:"향수를 불러일으키는"},
+    {en:"Warm emotional tone", ko:"따뜻한 감성"},
+    {en:"Simple and clean mood", ko:"단순하고 깔끔한"},
+    {en:"Friendly and approachable", ko:"친근한"},
+    {en:"Gentle movement", ko:"부드러운 동작"},
+    {en:"Natural and relaxed", ko:"자연스럽고 편안한"},
+    {en:"Bright and hopeful", ko:"밝고 희망적인"},
+    {en:"Quiet morning feeling", ko:"고요한 아침 느낌"},
+    {en:"Lazy afternoon mood", ko:"느긋한 오후"},
+    {en:"Cozy evening atmosphere", ko:"아늑한 저녁"},
+    {en:"Calm breathing moment", ko:"숨 고르는 순간"},
+    {en:"Soft light wrapping", ko:"부드러운 빛에 감싼"},
+    {en:"Peaceful learning scene", ko:"평화로운 학습 장면"},
+    {en:"Warm teaching moment", ko:"따뜻한 가르침의 순간"},
+    {en:"Gentle interaction", ko:"부드러운 교감"},
+    {en:"Slow and mindful", ko:"천천히 음미하는"},
+    {en:"Thoughtful expression", ko:"사색적인 표정"},
+    {en:"Comfortable daily life", ko:"편안한 일상"},
+    {en:"Handmade feeling", ko:"손맛이 느껴지는"},
+    {en:"Caring and kind mood", ko:"배려와 친절이 느껴지는"},
+    {en:"Focused craftsmanship", ko:"집중된 장인정신"},
+    {en:"Quiet concentration", ko:"고요한 집중"},
+    {en:"Warm hospitality", ko:"따뜻한 환대"},
+    {en:"Friendly teaching scene", ko:"친절한 수업 장면"},
+    {en:"Relaxed posture", ko:"편안한 자세"},
+    {en:"Calm guidance moment", ko:"차분한 안내 장면"},
+    {en:"Soft storytelling mood", ko:"부드러운 이야기 분위기"},
+    {en:"Gentle smile", ko:"은은한 미소"},
+    {en:"Peaceful routine", ko:"평화로운 루틴"},
+    {en:"Warm daily ritual", ko:"따뜻한 일상 의식"},
+    {en:"Quiet inspiration", ko:"조용한 영감"},
+    {en:"Calm creative flow", ko:"차분한 창작 흐름"},
+    {en:"Soft human touch", ko:"사람의 온기"},
+    {en:"Trust and comfort", ko:"신뢰와 안정"},
+    {en:"Natural teaching tone", ko:"자연스러운 설명"},
+    {en:"Slow learning pace", ko:"천천히 배우는 속도"},
+    {en:"Warm supportive mood", ko:"지지해 주는 분위기"}
+  ];
+
+  const E4 = [
+    {en:"At night", ko:"밤에"},
+    {en:"In a cozy room", ko:"아늑한 방에서"},
+    {en:"In a quiet classroom", ko:"조용한 교실에서"},
+    {en:"In a small café", ko:"작은 카페에서"},
+    {en:"In a bakery kitchen", ko:"베이커리 주방에서"},
+    {en:"On a wooden table", ko:"나무 테이블 위에서"},
+    {en:"By a sunny window", ko:"햇살 드는 창가에서"},
+    {en:"In a traditional Korean house", ko:"한옥에서"},
+    {en:"In a peaceful village", ko:"평화로운 마을에서"},
+    {en:"Near the seaside", ko:"바닷가 근처에서"},
+    {en:"In a garden", ko:"정원에서"},
+    {en:"In a library", ko:"도서관에서"},
+    {en:"In a workshop", ko:"공방에서"},
+    {en:"In a digital classroom", ko:"디지털 교실에서"},
+    {en:"In a warm kitchen", ko:"따뜻한 주방에서"},
+    {en:"On a quiet street", ko:"조용한 거리에서"},
+    {en:"In a night market", ko:"야시장에서"},
+    {en:"On a calm beach", ko:"고요한 해변에서"},
+    {en:"In a countryside setting", ko:"시골 풍경에서"},
+    {en:"In a modern studio", ko:"현대적 스튜디오에서"},
+    {en:"In a minimalist space", ko:"미니멀 공간에서"},
+    {en:"In a sunlit room", ko:"햇살 가득한 방에서"},
+    {en:"By a window with curtains", ko:"커튼 있는 창가에서"},
+    {en:"In a cozy corner", ko:"아늑한 구석에서"},
+    {en:"In a classroom with seniors", ko:"시니어 교실에서"},
+    {en:"In a learning space", ko:"학습 공간에서"},
+    {en:"In a creative studio", ko:"창작 스튜디오에서"},
+    {en:"In a calm office", ko:"차분한 사무실에서"},
+    {en:"In a rural house", ko:"농가에서"},
+    {en:"In a small town", ko:"작은 마을에서"},
+    {en:"In a quiet park", ko:"조용한 공원에서"},
+    {en:"Under a clear sky", ko:"맑은 하늘 아래"},
+    {en:"Under warm indoor light", ko:"따뜻한 실내 조명 아래"},
+    {en:"Near a bookshelf", ko:"책장 옆에서"},
+    {en:"Near a coffee machine", ko:"커피 머신 옆에서"},
+    {en:"In a handmade shop", ko:"수공예 상점에서"},
+    {en:"In a teaching studio", ko:"강의 스튜디오에서"},
+    {en:"In a calm hallway", ko:"조용한 복도에서"},
+    {en:"In a morning classroom", ko:"아침 교실에서"},
+    {en:"In an evening room", ko:"저녁 시간의 방에서"},
+    {en:"In a friendly learning lab", ko:"친근한 학습실에서"},
+    {en:"In a soft-lit room", ko:"부드러운 조명 방에서"},
+    {en:"In a peaceful indoor space", ko:"평온한 실내 공간에서"},
+    {en:"In a creative corner", ko:"창작 코너에서"},
+    {en:"In a warm learning environment", ko:"따뜻한 학습 환경에서"},
+    {en:"In a senior-friendly space", ko:"시니어 친화 공간에서"},
+    {en:"In a quiet teaching room", ko:"조용한 강의실에서"},
+    {en:"In a relaxed home setting", ko:"편안한 집에서"},
+    {en:"In a community center", ko:"커뮤니티 센터에서"}
+  ];
+
+  const E5 = [
+    {en:"Ambient lighting", ko:"주변 조명"},
+    {en:"Soft lighting", ko:"부드러운 조명"},
+    {en:"Warm lighting", ko:"따뜻한 조명"},
+    {en:"Natural light", ko:"자연광"},
+    {en:"Window light", ko:"창문빛"},
+    {en:"Morning light", ko:"아침 햇살"},
+    {en:"Evening light", ko:"저녁 빛"},
+    {en:"Candlelight", ko:"촛불 조명"},
+    {en:"Backlighting", ko:"역광"},
+    {en:"Side lighting", ko:"측면 조명"},
+    {en:"Diffused light", ko:"확산광"},
+    {en:"Cinematic lighting", ko:"시네마틱 조명"},
+    {en:"Studio lighting", ko:"스튜디오 조명"},
+    {en:"Low contrast lighting", ko:"저대비 조명"},
+    {en:"High key lighting", ko:"하이키 조명"},
+    {en:"Soft shadow lighting", ko:"부드러운 그림자"},
+    {en:"Natural indoor light", ko:"자연 실내광"},
+    {en:"Warm indoor lighting", ko:"따뜻한 실내 조명"},
+    {en:"Gentle glow", ko:"은은한 빛"},
+    {en:"Subtle lighting", ko:"미묘한 조명"},
+    {en:"Calm lighting", ko:"차분한 조명"},
+    {en:"Even lighting", ko:"균일한 조명"},
+    {en:"Soft spotlight", ko:"부드러운 스포트라이트"},
+    {en:"Overhead soft light", ko:"부드러운 상부 조명"},
+    {en:"Indirect lighting", ko:"간접 조명"},
+    {en:"Cozy lighting", ko:"아늑한 조명"},
+    {en:"Classroom lighting", ko:"교실 조명"},
+    {en:"Home lighting", ko:"가정용 조명"},
+    {en:"Reading light", ko:"독서등"},
+    {en:"Table lamp lighting", ko:"테이블 램프"},
+    {en:"Natural shadow light", ko:"자연 그림자"},
+    {en:"Balanced lighting", ko:"균형 잡힌 조명"},
+    {en:"Soft daylight", ko:"부드러운 주광"},
+    {en:"Warm daylight", ko:"따뜻한 주광"},
+    {en:"Neutral lighting", ko:"중성 조명"},
+    {en:"Gentle indoor glow", ko:"실내 은은한 빛"},
+    {en:"Soft back glow", ko:"부드러운 후광"},
+    {en:"Calm ambient glow", ko:"차분한 주변광"},
+    {en:"Warm teaching light", ko:"강의용 따뜻한 조명"},
+    {en:"Soft learning light", ko:"학습에 좋은 부드러운 빛"},
+    {en:"Friendly lighting", ko:"친근한 조명"},
+    {en:"Comfort lighting", ko:"편안한 조명"},
+    {en:"Minimal shadow lighting", ko:"그림자 적은 조명"},
+    {en:"Smooth tonal light", ko:"부드러운 톤 조명"},
+    {en:"Relaxed light mood", ko:"편안한 빛 분위기"},
+    {en:"Soft studio light", ko:"부드러운 스튜디오 빛"},
+    {en:"Even soft illumination", ko:"고르게 퍼지는 빛"},
+    {en:"Warm calm glow", ko:"따뜻하고 차분한 빛"}
+  ];
+
+  const E6 = [
+    {en:"Pastel colors", ko:"파스텔 컬러"},
+    {en:"Warm colors", ko:"따뜻한 색감"},
+    {en:"Soft neutral tones", ko:"부드러운 중성톤"},
+    {en:"Earthy colors", ko:"흙빛 계열"},
+    {en:"Muted colors", ko:"채도 낮은 색"},
+    {en:"Natural color palette", ko:"자연 색감"},
+    {en:"Warm beige tones", ko:"베이지 톤"},
+    {en:"Soft brown tones", ko:"부드러운 브라운"},
+    {en:"Cream and ivory palette", ko:"크림·아이보리"},
+    {en:"Light wood tones", ko:"연한 나무색"},
+    {en:"Gentle green tones", ko:"은은한 그린"},
+    {en:"Soft blue tones", ko:"부드러운 블루"},
+    {en:"Warm gray palette", ko:"따뜻한 그레이"},
+    {en:"Minimal color palette", ko:"미니멀 색상"},
+    {en:"Monochromatic tones", ko:"단색 톤"},
+    {en:"Soft pastel palette", ko:"부드러운 파스텔"},
+    {en:"Calm muted palette", ko:"차분한 저채도"},
+    {en:"Cozy warm palette", ko:"아늑한 따뜻한 색"},
+    {en:"Natural daylight colors", ko:"자연광 색감"},
+    {en:"Soft cream palette", ko:"소프트 크림"},
+    {en:"Gentle earth tones", ko:"은은한 어스톤"},
+    {en:"Warm wood colors", ko:"따뜻한 우드톤"},
+    {en:"Subtle color contrast", ko:"미묘한 대비"},
+    {en:"Balanced neutral colors", ko:"균형 잡힌 중성색"},
+    {en:"Soft tea colors", ko:"차 색감"},
+    {en:"Bakery warm tones", ko:"베이커리 톤"},
+    {en:"Coffee brown palette", ko:"커피 브라운"},
+    {en:"Milk tea colors", ko:"밀크티 색감"},
+    {en:"Linen fabric tones", ko:"린넨 톤"},
+    {en:"Handmade craft colors", ko:"수공예 색감"},
+    {en:"Calm classroom colors", ko:"차분한 교실 색"},
+    {en:"Warm learning palette", ko:"학습 친화 색"},
+    {en:"Soft skin tones", ko:"자연스러운 피부톤"},
+    {en:"Warm indoor palette", ko:"실내 따뜻한 색"},
+    {en:"Muted pastel mix", ko:"저채도 파스텔 혼합"},
+    {en:"Gentle sunrise tones", ko:"부드러운 아침톤"},
+    {en:"Warm sunset tones", ko:"따뜻한 석양톤"},
+    {en:"Soft neutral beige", ko:"소프트 베이지"},
+    {en:"Calm gray-brown tones", ko:"그레이 브라운"},
+    {en:"Natural fabric colors", ko:"천연 패브릭 색"},
+    {en:"Cozy interior palette", ko:"인테리어 색감"},
+    {en:"Quiet minimalist colors", ko:"조용한 미니멀"},
+    {en:"Balanced warm neutrals", ko:"따뜻한 중성"},
+    {en:"Soft learning colors", ko:"학습용 부드러운 색"},
+    {en:"Gentle everyday palette", ko:"일상적 색감"},
+    {en:"Warm human tones", ko:"사람 중심 색감"},
+    {en:"Natural calm palette", ko:"자연스럽고 차분한"},
+    {en:"Soft harmony colors", ko:"조화로운 색"},
+    {en:"Comfortable visual tones", ko:"눈 편한 색"}
+  ];
+
+  const E7 = [
+    {en:"Close-up shot", ko:"클로즈업"},
+    {en:"Medium shot", ko:"중간 샷"},
+    {en:"Wide shot", ko:"와이드 샷"},
+    {en:"Eye-level view", ko:"눈높이 시점"},
+    {en:"Slight top view", ko:"약간 위에서"},
+    {en:"Slight side view", ko:"측면 시점"},
+    {en:"Front view", ko:"정면"},
+    {en:"Over-the-shoulder view", ko:"어깨 너머"},
+    {en:"Table-level view", ko:"테이블 높이"},
+    {en:"Desk-level view", ko:"책상 높이"},
+    {en:"Gentle perspective", ko:"완만한 원근"},
+    {en:"Natural human view", ko:"사람 시선"},
+    {en:"Teaching angle", ko:"설명하는 각도"},
+    {en:"Learning perspective", ko:"학습자 시점"},
+    {en:"Calm composition", ko:"차분한 구도"},
+    {en:"Balanced framing", ko:"균형 프레이밍"},
+    {en:"Centered composition", ko:"중앙 구도"},
+    {en:"Soft depth of field", ko:"부드러운 심도"},
+    {en:"Shallow depth of field", ko:"얕은 심도"},
+    {en:"Natural lens view", ko:"자연 렌즈 느낌"},
+    {en:"35mm lens look", ko:"35mm 느낌"},
+    {en:"50mm lens look", ko:"50mm 느낌"},
+    {en:"Slightly zoomed in", ko:"약간 확대"},
+    {en:"Comfortable viewing angle", ko:"편안한 각도"},
+    {en:"Gentle focus view", ko:"부드러운 초점"},
+    {en:"Teaching demo view", ko:"시연 시점"},
+    {en:"Overhead table view", ko:"테이블 오버헤드"},
+    {en:"Casual snapshot view", ko:"자연스러운 스냅"},
+    {en:"Calm eye-contact view", ko:"눈 맞춤 느낌"},
+    {en:"Front-facing view", ko:"정면 응시"},
+    {en:"Slight diagonal angle", ko:"대각선 각도"},
+    {en:"Soft composition", ko:"부드러운 구성"},
+    {en:"Natural framing", ko:"자연스러운 프레임"},
+    {en:"Human-scale view", ko:"사람 크기 기준"},
+    {en:"Learning-friendly angle", ko:"학습 친화 각도"},
+    {en:"Comfortable distance view", ko:"편안한 거리"},
+    {en:"Gentle zoom perspective", ko:"부드러운 줌"},
+    {en:"Calm storytelling view", ko:"이야기 시점"},
+    {en:"Stable camera view", ko:"안정된 시점"},
+    {en:"Still composition", ko:"정적인 구도"},
+    {en:"Simple framing", ko:"단순 프레임"},
+    {en:"Warm teaching view", ko:"따뜻한 강의 시점"},
+    {en:"Everyday eye-level", ko:"일상 눈높이"},
+    {en:"Soft classroom view", ko:"부드러운 교실 시점"},
+    {en:"Neutral viewing angle", ko:"중립 각도"},
+    {en:"Calm observational view", ko:"차분한 관찰"},
+    {en:"Friendly camera angle", ko:"친근한 카메라 각"},
+    {en:"Natural documentary view", ko:"다큐 느낌"},
+    {en:"Simple front composition", ko:"단순 정면 구성"}
+  ];
+
+  const E8 = [
+    {en:"Illustration style", ko:"일러스트 스타일"},
+    {en:"Watercolor style", ko:"수채화 스타일"},
+    {en:"Oil painting style", ko:"유화 스타일"},
+    {en:"Photorealistic style", ko:"포토리얼"},
+    {en:"Minimalist style", ko:"미니멀"},
+    {en:"Cozy illustration style", ko:"아늑한 일러스트"},
+    {en:"Soft children’s book style", ko:"동화책 스타일"},
+    {en:"Editorial illustration style", ko:"잡지 삽화"},
+    {en:"Handmade art style", ko:"수공예 느낌"},
+    {en:"Warm lifestyle illustration", ko:"라이프스타일"},
+    {en:"Calm teaching illustration", ko:"교육용"},
+    {en:"Friendly instructional style", ko:"친절한 설명"},
+    {en:"Soft pastel illustration", ko:"파스텔 일러스트"},
+    {en:"Natural daily life style", ko:"일상 표현"},
+    {en:"Storytelling illustration", ko:"스토리텔링"},
+    {en:"Gentle concept art", ko:"부드러운 콘셉트"},
+    {en:"Relaxed visual style", ko:"편안한 비주얼"},
+    {en:"Warm human-centered style", ko:"사람 중심"},
+    {en:"Simple flat illustration", ko:"플랫 스타일"},
+    {en:"Soft sketch style", ko:"부드러운 스케치"},
+    {en:"Calm educational style", ko:"차분한 교육"},
+    {en:"Friendly senior style", ko:"시니어 친화"},
+    {en:"Cozy interior illustration", ko:"인테리어 느낌"},
+    {en:"Natural texture style", ko:"자연 질감"},
+    {en:"Soft digital painting", ko:"부드러운 디지털"},
+    {en:"Warm storytelling art", ko:"따뜻한 이야기"},
+    {en:"Calm visual narrative", ko:"차분한 서사"},
+    {en:"Gentle lifestyle art", ko:"일상 아트"},
+    {en:"Relaxed documentary style", ko:"다큐 느낌"},
+    {en:"Simple clean illustration", ko:"깔끔한"},
+    {en:"Warm classroom illustration", ko:"교실 느낌"},
+    {en:"Soft lighting illustration style", ko:"부드러운 빛"},
+    {en:"Human-scale illustration", ko:"사람 크기"},
+    {en:"Friendly guidebook style", ko:"안내서 스타일"},
+    {en:"Warm educational art", ko:"교육용 아트"},
+    {en:"Soft everyday illustration", ko:"일상적"},
+    {en:"Calm learning visual style", ko:"학습 시각화"},
+    {en:"Gentle emotional illustration", ko:"감성적"},
+    {en:"Simple warm design", ko:"단순 따뜻함"},
+    {en:"Comfortable visual storytelling", ko:"편안한 서사"},
+    {en:"Slow-paced illustration", ko:"느린 호흡"},
+    {en:"Warm senior-friendly style", ko:"시니어 친화"},
+    {en:"Natural calm art style", ko:"자연 차분"},
+    {en:"Soft home illustration", ko:"집 느낌"},
+    {en:"Friendly instructional illustration", ko:"설명용"},
+    {en:"Gentle visual guide style", ko:"가이드용"},
+    {en:"Warm teaching material style", ko:"교재 느낌"},
+    {en:"Calm supportive illustration", ko:"지지하는 느낌"},
+    {en:"Soft visual coaching style", ko:"코칭용"}
+  ];
+
+  const LISTS = [E1,E2,E3,E4,E5,E6,E7,E8];
+
+  // ====== UI Helpers ======
+  const els = {
+    sel1: document.getElementById("sel1"),
+    sel2: document.getElementById("sel2"),
+    sel3: document.getElementById("sel3"),
+    sel4: document.getElementById("sel4"),
+    sel5: document.getElementById("sel5"),
+    sel6: document.getElementById("sel6"),
+    sel7: document.getElementById("sel7"),
+    sel8: document.getElementById("sel8"),
+    outEn: document.getElementById("outEn"),
+    outKo: document.getElementById("outKo"),
+    chips: document.getElementById("chips"),
+    status: document.getElementById("status"),
+    btnCopy: document.getElementById("btnCopy"),
+    btnReset: document.getElementById("btnReset"),
+    btnRandom: document.getElementById("btnRandom"),
+    toggleKo: document.getElementById("toggleKo"),
+    toggleCustom: document.getElementById("toggleCustom"),
+    customArea: document.getElementById("customArea"),
+    customText: document.getElementById("customText")
+  };
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, s => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[s]));
+  }
+
+  function buildOptionText(item){
+    // 한국어 토글이 켜져 있으면 "EN — KO"로 보여준다
+    return els.toggleKo.checked ? `${item.en} — ${item.ko}` : item.en;
+  }
+
+  function fillSelect(selectEl, items){
+    selectEl.innerHTML = "";
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = "선택하기";
+    selectEl.appendChild(ph);
+
+    items.forEach((it, idx)=>{
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = buildOptionText(it);
+      selectEl.appendChild(opt);
+    });
+  }
+
+  function refreshAllSelectLabels(){
+    // 토글 변경 시 option 텍스트만 갱신
+    [els.sel1,els.sel2,els.sel3,els.sel4,els.sel5,els.sel6,els.sel7,els.sel8].forEach((sel, i)=>{
+      const items = LISTS[i];
+      // 첫 옵션(placeholder)은 유지
+      for(let o=1; o<sel.options.length; o++){
+        const idx = Number(sel.options[o].value);
+        sel.options[o].textContent = buildOptionText(items[idx]);
+      }
+    });
+  }
+
+  function selectedItem(i){
+    const sel = [els.sel1,els.sel2,els.sel3,els.sel4,els.sel5,els.sel6,els.sel7,els.sel8][i];
+    const v = sel.value;
+    if(!v) return null;
+    return LISTS[i][Number(v)];
+  }
+
+  function makePrompt(){
+    const picks = Array.from({length:8}, (_,i)=>selectedItem(i));
+    const missing = picks.map((p,i)=>p?null:i).filter(v=>v!==null);
+
+    const enParts = picks.map(p=>p?.en).filter(Boolean);
+    const koParts = picks.map(p=>p?.ko).filter(Boolean);
+
+    let en = enParts.join(", ");
+    let ko = koParts.join(" / ");
+
+    const add = els.toggleCustom.checked ? (els.customText.value || "").trim() : "";
+    if(add){
+      en = en ? `${en}, ${add}` : add;
+    }
+
+    return {en, ko, missing};
+  }
+
+  function renderChips(){
+    const labels = [
+      "1) Expression","2) Subject","3) Description","4) Environment",
+      "5) Lighting","6) Color","7) View","8) Style"
+    ];
+    const picks = Array.from({length:8}, (_,i)=>selectedItem(i));
+    els.chips.innerHTML = "";
+
+    picks.forEach((p, i)=>{
+      const div = document.createElement("div");
+      div.className = "chip";
+      div.innerHTML = `<b>${escapeHtml(labels[i])}</b> ${escapeHtml(p ? (els.toggleKo.checked ? `${p.en} / ${p.ko}` : p.en) : "미선택")}`;
+      els.chips.appendChild(div);
+    });
+
+    if(els.toggleCustom.checked){
+      const div = document.createElement("div");
+      div.className = "chip";
+      div.innerHTML = `<b>+ Boost</b> ${escapeHtml((els.customText.value||"").trim() || "없음")}`;
+      els.chips.appendChild(div);
+    }
+  }
+
+  function updateOutput(){
+    const {en, ko, missing} = makePrompt();
+    els.outEn.value = en || "";
+    if(els.toggleKo.checked){
+      els.outKo.style.display = "block";
+      els.outKo.value = ko || "";
+    } else {
+      els.outKo.style.display = "none";
+      els.outKo.value = "";
+    }
+
+    renderChips();
+
+    if(missing.length === 0 && en){
+      els.status.className = "status ok";
+      els.status.textContent = "완성됨: 복사해서 생성 도구에 붙이면 된다";
+    } else {
+      els.status.className = "status bad";
+      els.status.textContent = `미완성: ${missing.length}개 항목이 비어 있다 (각 항목 하나씩 선택하면 된다)`;
+    }
+  }
+
+  function resetAll(){
+    [els.sel1,els.sel2,els.sel3,els.sel4,els.sel5,els.sel6,els.sel7,els.sel8].forEach(sel=>sel.value="");
+    els.customText.value = "";
+    updateOutput();
+  }
+
+  function randPick(){
+    [els.sel1,els.sel2,els.sel3,els.sel4,els.sel5,els.sel6,els.sel7,els.sel8].forEach((sel, i)=>{
+      const items = LISTS[i];
+      const r = Math.floor(Math.random() * items.length);
+      sel.value = String(r);
+    });
+    updateOutput();
+  }
+
+  async function copyToClipboard(text){
+    try{
+      await navigator.clipboard.writeText(text);
+      return true;
+    }catch(e){
+      // fallback
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); }catch(_){}
+      document.body.removeChild(ta);
+      return true;
+    }
+  }
+
+  // ====== Init ======
+  function init(){
+    fillSelect(els.sel1, E1);
+    fillSelect(els.sel2, E2);
+    fillSelect(els.sel3, E3);
+    fillSelect(els.sel4, E4);
+    fillSelect(els.sel5, E5);
+    fillSelect(els.sel6, E6);
+    fillSelect(els.sel7, E7);
+    fillSelect(els.sel8, E8);
+
+    // events
+    [els.sel1,els.sel2,els.sel3,els.sel4,els.sel5,els.sel6,els.sel7,els.sel8].forEach(sel=>{
+      sel.addEventListener("change", updateOutput);
+    });
+
+    els.toggleKo.addEventListener("change", ()=>{
+      refreshAllSelectLabels();
+      updateOutput();
+    });
+
+    els.toggleCustom.addEventListener("change", ()=>{
+      els.customArea.style.display = els.toggleCustom.checked ? "block" : "none";
+      updateOutput();
+    });
+
+    els.customText.addEventListener("input", updateOutput);
+
+    els.btnReset.addEventListener("click", resetAll);
+    els.btnRandom.addEventListener("click", randPick);
+
+    els.btnCopy.addEventListener("click", async ()=>{
+      const {en, missing} = makePrompt();
+      if(!en || missing.length>0){
+        els.status.className = "status bad";
+        els.status.textContent = "복사 전: 8개 항목을 모두 선택해야 한다";
+        return;
+      }
+      const ok = await copyToClipboard(en);
+      if(ok){
+        els.status.className = "status ok";
+        els.status.textContent = "복사 완료: 이제 생성 도구에 붙여넣으면 된다";
+      }
+    });
+
+    updateOutput();
+  }
+
+  init();
+</script>
+</body>
+</html>
